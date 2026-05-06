@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amma's Kitchen – Weekend Menu</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --maroon: #6B0F1A;
+    --maroon-dark: #4a0a12;
+    --gold: #C9A84C;
+    --gold-light: #f0d080;
+    --cream: #FDF6EC;
+    --text-dark: #2c1a0e;
+    --text-mid: #5a3e2b;
+    --border: #e8d5b0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Lato', sans-serif; background: var(--cream); color: var(--text-dark); }
+
+  /* ── HEADER ── */
+  .site-header {
+    background: linear-gradient(135deg, var(--maroon-dark) 0%, var(--maroon) 60%, #8B1A2A 100%);
+    color: white; text-align: center; padding: 28px 20px 20px;
+    border-bottom: 4px solid var(--gold);
+  }
+  .site-header h1 { font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 900; color: var(--gold-light); letter-spacing: 2px; }
+  .site-header .tagline { font-size: 1rem; color: #f5d89a; font-style: italic; margin-top: 4px; }
+  .phone-bar { margin-top: 12px; display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+  .phone-bar a { color: var(--gold-light); font-weight: 700; font-size: 1.05rem; text-decoration: none; }
+  .phone-bar a:hover { text-decoration: underline; }
+  .badge-row { display: flex; justify-content: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .badge { background: var(--gold); color: var(--maroon-dark); font-weight: 700; font-size: 0.75rem; padding: 4px 12px; border-radius: 20px; letter-spacing: 1px; }
+
+  /* ── TABS ── */
+  .tab-bar { display: flex; background: var(--maroon-dark); }
+  .tab-btn { flex: 1; padding: 14px; border: none; background: transparent; color: #d4a0a8; font-family: 'Lato', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; letter-spacing: 1px; transition: all 0.2s; }
+  .tab-btn.active { background: var(--cream); color: var(--maroon); }
+  .tab-btn:hover:not(.active) { background: rgba(255,255,255,0.1); color: white; }
+
+  /* ── MAIN CONTENT ── */
+  .container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  .notice { background: #fff8e1; border-left: 4px solid var(--gold); padding: 12px 16px; border-radius: 6px; margin-bottom: 24px; font-size: 0.9rem; color: var(--text-mid); }
+
+  /* ── MENU SECTIONS ── */
+  .section-block { margin-bottom: 32px; }
+  .section-title {
+    background: linear-gradient(90deg, var(--maroon) 0%, var(--maroon-dark) 100%);
+    color: var(--gold-light); font-family: 'Playfair Display', serif;
+    font-size: 1.25rem; font-weight: 700; padding: 10px 20px;
+    border-radius: 8px 8px 0 0; letter-spacing: 1px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-subtitle { font-size: 0.8rem; color: #f5c0a0; font-style: italic; font-family: 'Lato', sans-serif; font-weight: 400; }
+  .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; overflow: hidden; }
+  .menu-item { background: white; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .menu-item:hover { background: #fffaf2; }
+  .item-top { display: flex; align-items: flex-start; gap: 10px; }
+  .item-check { margin-top: 2px; width: 18px; height: 18px; accent-color: var(--maroon); flex-shrink: 0; cursor: pointer; }
+  .item-info { flex: 1; }
+  .item-name { font-weight: 700; font-size: 0.95rem; color: var(--text-dark); }
+  .item-price { font-weight: 700; color: var(--maroon); font-size: 1rem; white-space: nowrap; }
+  .item-bottom { display: flex; align-items: center; gap: 10px; margin-left: 28px; }
+  .item-img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+  .item-img-placeholder { width: 72px; height: 72px; border-radius: 6px; background: #f5ede0; border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: #b0946a; text-align: center; padding: 4px; flex-shrink: 0; cursor: pointer; }
+  .qty-select { padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; background: white; color: var(--text-dark); width: 70px; }
+  .qty-select:disabled { opacity: 0.4; background: #f5f5f5; }
+  .special-note { font-size: 0.8rem; color: #888; font-style: italic; margin-left: 28px; }
+
+  /* ── ORDER SUMMARY SIDEBAR ── */
+  .layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+  @media (max-width: 720px) { .layout { grid-template-columns: 1fr; } }
+  .order-sidebar { position: sticky; top: 16px; background: white; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .sidebar-header { background: var(--maroon); color: var(--gold-light); padding: 14px 16px; font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; }
+  .sidebar-body { padding: 16px; }
+  .order-lines { min-height: 80px; margin-bottom: 12px; }
+  .order-line { display: flex; justify-content: space-between; font-size: 0.88rem; padding: 4px 0; border-bottom: 1px dashed #eee; color: var(--text-mid); }
+  .order-line span:last-child { font-weight: 700; color: var(--text-dark); white-space: nowrap; }
+  .order-empty { font-size: 0.85rem; color: #bbb; font-style: italic; }
+  .order-total { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; padding: 10px 0 0; border-top: 2px solid var(--maroon); color: var(--maroon); margin-top: 4px; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--text-mid); margin-bottom: 4px; letter-spacing: 0.5px; }
+  .form-group input, .form-group select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; font-family: 'Lato', sans-serif; }
+  .form-group input:focus, .form-group select:focus { outline: 2px solid var(--maroon); outline-offset: 1px; }
+  .req { color: var(--maroon); }
+  .place-btn { width: 100%; padding: 13px; background: var(--maroon); color: white; border: none; border-radius: 8px; font-family: 'Lato', sans-serif; font-size: 1rem; font-weight: 700; cursor: pointer; letter-spacing: 1px; transition: background 0.2s; margin-top: 4px; }
+  .place-btn:hover { background: var(--maroon-dark); }
+  .place-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  /* ── ADMIN TAB ── */
+  .admin-section { background: white; border-radius: 10px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 24px; }
+  .admin-section-title { background: var(--maroon); color: var(--gold-light); padding: 10px 16px; font-weight: 700; font-size: 0.95rem; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; }
+  .admin-table-wrap { overflow-x: auto; }
+  table.admin-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  table.admin-table th { background: #f5ede0; color: var(--text-mid); padding: 8px 10px; text-align: left; font-weight: 700; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.admin-table td { padding: 7px 10px; border-bottom: 1px solid #f0e8d8; vertical-align: top; }
+  table.admin-table tr:hover td { background: #fffaf2; }
+  .admin-btn { padding: 5px 12px; border-radius: 6px; border: none; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+  .btn-export { background: var(--gold); color: var(--maroon-dark); }
+  .btn-export:hover { background: var(--gold-light); }
+  .btn-update { background: var(--maroon); color: white; }
+  .btn-update:hover { background: var(--maroon-dark); }
+  .btn-clear { background: #eee; color: #555; }
+  .btn-clear:hover { background: #ddd; }
+  .status-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; }
+  .status-pending { background: #fff3cd; color: #856404; }
+  .status-done { background: #d1e7dd; color: #0f5132; }
+  .admin-login { padding: 32px; text-align: center; }
+  .admin-login input { padding: 10px; border: 1px solid var(--border); border-radius: 6px; width: 240px; font-size: 1rem; margin-right: 8px; }
+  .admin-login button { padding: 10px 20px; background: var(--maroon); color: white; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 12px; padding: 24px; width: 360px; max-width: 90vw; max-height: 80vh; overflow-y: auto; }
+  .modal h3 { font-family: 'Playfair Display', serif; color: var(--maroon); margin-bottom: 16px; font-size: 1.15rem; }
+  .modal .form-group { margin-bottom: 10px; }
+  .modal-btns { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-btns button { flex: 1; padding: 10px; border-radius: 6px; border: none; font-weight: 700; cursor: pointer; }
+  .btn-save { background: var(--maroon); color: white; }
+  .btn-cancel { background: #eee; color: #555; }
+
+  /* ── MENU ADMIN ── */
+  .menu-admin-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding: 10px; border-bottom: 1px solid #f0e8d8; }
+  .menu-admin-row input, .menu-admin-row select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; }
+  .img-upload-label { display: inline-block; padding: 5px 10px; background: #f5ede0; border: 1px dashed var(--border); border-radius: 6px; cursor: pointer; font-size: 0.8rem; color: var(--text-mid); }
+  .img-upload-label:hover { background: #ffe8c0; }
+  #addItemFile { display: none; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--maroon); color: white; padding: 12px 20px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; z-index: 2000; animation: slideUp 0.3s ease; display: none; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .dosa-special { background: linear-gradient(135deg, #1a237e 0%, #283593 100%); color: white; border-radius: 10px; padding: 20px; text-align: center; margin-bottom: 24px; }
+  .dosa-special h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: #ffd54f; }
+  .dosa-special p { color: #c5cae9; margin-top: 6px; }
+  .dosa-special .big-price { font-size: 3rem; font-weight: 900; color: #ffd54f; font-family: 'Playfair Display', serif; }
+  .pickup-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 400px) { .pickup-times { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <h1>🍛 Amma's Kitchen</h1>
+  <p class="tagline">Cooked with care, served with love.</p>
+  <div class="phone-bar">
+    <a href="tel:4409039090">📞 440-903-9090</a>
+    <a href="tel:9203216415">📞 920-321-6415</a>
+  </div>
+  <div class="badge-row">
+    <span class="badge">ORDER ONE DAY BEFORE</span>
+    <span class="badge">CATERING AVAILABLE</span>
+    <span class="badge">WEEKEND MENU</span>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('order')">🛒 Order Menu</button>
+  <button class="tab-btn" onclick="switchTab('admin')">🔐 Admin</button>
+</div>
+
+<!-- ═══════════ ORDER TAB ═══════════ -->
+<div id="tab-order" class="tab-content active">
+<div class="container">
+  <div class="notice">⏰ <strong>Please order one day before pickup.</strong> Call us at 440-903-9090 or 920-321-6415 for catering inquiries.</div>
+
+  <div class="layout">
+    <!-- MENU COLUMN -->
+    <div id="menuColumn"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="order-sidebar">
+      <div class="sidebar-header">Your Order</div>
+      <div class="sidebar-body">
+        <div class="order-lines" id="orderLines"><p class="order-empty">No items selected yet.</p></div>
+        <div class="order-total"><span>Total</span><span id="orderTotal">$0.00</span></div>
+        <hr style="margin:14px 0; border-color:var(--border)">
+
+        <div class="form-group">
+          <label>Name <span class="req">*</span></label>
+          <input type="text" id="custName" placeholder="Your full name">
+        </div>
+        <div class="form-group">
+          <label>Phone <span class="req">*</span></label>
+          <input type="tel" id="custPhone" placeholder="Your mobile number">
+        </div>
+        <div class="pickup-times">
+          <div class="form-group">
+            <label>Pickup Date <span class="req">*</span></label>
+            <input type="date" id="pickupDate">
+          </div>
+          <div class="form-group">
+            <label>Pickup Time <span class="req">*</span></label>
+            <input type="time" id="pickupTime">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Special Instructions</label>
+          <input type="text" id="custNotes" placeholder="Allergies, spice level, etc.">
+        </div>
+
+        <button class="place-btn" onclick="placeOrder()">Place Order</button>
+      </div>
+    </aside>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════ ADMIN TAB ═══════════ -->
+<div id="tab-admin" class="tab-content">
+<div class="container">
+
+  <!-- Admin Login Gate -->
+  <div id="adminGate" class="admin-section">
+    <div class="admin-login">
+      <h2 style="font-family:'Playfair Display',serif; color:var(--maroon); margin-bottom:16px;">Admin Access</h2>
+      <p style="color:var(--text-mid); margin-bottom:16px; font-size:0.9rem;">Enter the admin password to manage menu and view orders.</p>
+      <input type="password" id="adminPwInput" placeholder="Password" onkeydown="if(event.key==='Enter')adminLogin()">
+      <button onclick="adminLogin()">Login</button>
+      <p id="adminErr" style="color:red; font-size:0.85rem; margin-top:8px; display:none;">Incorrect password.</p>
+    </div>
+  </div>
+
+  <div id="adminPanel" style="display:none;">
+
+    <!-- ORDERS SECTION -->
+    <div class="admin-section" style="margin-bottom:24px;">
+      <div class="admin-section-title">
+        <span>📋 Orders</span>
+        <div style="display:flex;gap:8px;">
+          <button class="admin-btn btn-export" onclick="exportOrders()">⬇ Export Excel</button>
+          <button class="admin-btn btn-clear" onclick="clearOrders()">🗑 Clear All</button>
+        </div>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table" id="ordersTable">
+          <thead>
+            <tr>
+              <th>#</th><th>Order Date</th><th>Name</th><th>Phone</th>
+              <th>Pickup Date</th><th>Pickup Time</th><th>Items</th>
+              <th>Total</th><th>Notes</th>
+              <th>Delivered</th><th>Paid</th><th>Paid To</th>
+              <th>Paid Date</th><th>Payment</th><th>Fulfilled By</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MENU MANAGEMENT SECTION -->
+    <div class="admin-section">
+      <div class="admin-section-title">
+        <span>🍽 Menu Management</span>
+        <button class="admin-btn btn-export" onclick="showAddItemModal()">+ Add Item</button>
+      </div>
+      <div id="menuAdminList"></div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- UPDATE ORDER MODAL -->
+<div class="modal-overlay" id="updateModal">
+  <div class="modal">
+    <h3>Update Order Status</h3>
+    <input type="hidden" id="updateOrderId">
+    <div class="form-group">
+      <label>Delivered?</label>
+      <select id="upDelivered"><option value="">-- Select --</option><option>Yes</option><option>No</option></select>
+    </div>
+    <div class="form-group">
+      <label>Paid?</label>
+      <select id="upPaid"><option value="">-- Select --</option><option>Yes</option><option>No</option></select>
+    </div>
+    <div class="form-group">
+      <label>Paid To</label>
+      <select id="upPaidTo">
+        <option value="">-- Select --</option>
+        <option>Hema</option><option>Kavitha</option><option>Pavithra</option><option>Shankari</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Paid Date</label>
+      <input type="date" id="upPaidDate">
+    </div>
+    <div class="form-group">
+      <label>Form of Payment</label>
+      <select id="upPayment">
+        <option value="">-- Select --</option>
+        <option>Cash</option><option>Zelle</option><option>Venmo</option><option>Check</option><option>Card</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Fulfilled By</label>
+      <select id="upFulfilledBy">
+        <option value="">-- Select --</option>
+        <option>Hema</option><option>Kavitha</option><option>Pavithra</option><option>Shankari</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-save" onclick="saveOrderUpdate()">Save</button>
+      <button class="btn-cancel" onclick="closeModal('updateModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD ITEM MODAL -->
+<div class="modal-overlay" id="addItemModal">
+  <div class="modal">
+    <h3>Add Menu Item</h3>
+    <div class="form-group">
+      <label>Section</label>
+      <select id="newSection">
+        <option>Evening Snacks</option><option>Biryani</option><option>Entrée</option>
+        <option>Curry Point – Veg</option><option>Curry Point – Non-Veg</option>
+        <option>Dessert</option><option>Dosa Batter</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Item Name</label>
+      <input type="text" id="newName" placeholder="e.g. Chicken Biryani">
+    </div>
+    <div class="form-group">
+      <label>Price ($)</label>
+      <input type="number" id="newPrice" step="0.01" placeholder="0.00">
+    </div>
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <input type="text" id="newNote" placeholder="e.g. Fri, Sat & Sun only">
+    </div>
+    <div class="form-group">
+      <label>Image (optional)</label>
+      <label class="img-upload-label">📷 Choose Image <input type="file" id="addItemFile" accept="image/*" onchange="previewNewImg(event)"></label>
+      <img id="newImgPreview" style="display:none;width:80px;height:80px;object-fit:cover;border-radius:6px;margin-top:6px;">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-save" onclick="saveNewItem()">Add Item</button>
+      <button class="btn-cancel" onclick="closeModal('addItemModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════ DATA STORE ═══════
+const ADMIN_PASS = "amma2024";
+const EMAIL_TO = "sendtohemasuri@gmail.com";
+
+// Default menu data from PDF
+let menuData = [
+  { id: 1, section: "Evening Snacks", name: "Veg / Egg Puff 2pc", price: 4.99, note: "Fri, Sat & Sun", img: "" },
+  { id: 2, section: "Evening Snacks", name: "Medhu Vada", price: 4.99, note: "", img: "" },
+  { id: 3, section: "Evening Snacks", name: "Chicken 65", price: 11.99, note: "", img: "" },
+  { id: 4, section: "Evening Snacks", name: "Punugulu", price: 4.99, note: "", img: "" },
+  { id: 5, section: "Biryani", name: "Chicken Biryani", price: 11.99, note: "", img: "" },
+  { id: 6, section: "Biryani", name: "Mutton Biryani", price: 14.99, note: "", img: "" },
+  { id: 7, section: "Biryani", name: "Paneer / Veg Biryani", price: 9.99, note: "", img: "" },
+  { id: 8, section: "Biryani", name: "Sweet Paan", price: 1.49, note: "", img: "" },
+  { id: 9, section: "Entrée", name: "Paneer Frankie", price: 5.99, note: "", img: "" },
+  { id: 10, section: "Entrée", name: "Pepper Chicken", price: 11.49, note: "", img: "" },
+  { id: 11, section: "Entrée", name: "Fried Rice", price: 9.99, note: "", img: "" },
+  { id: 12, section: "Curry Point – Veg", name: "Vada Curry", price: 7.99, note: "", img: "" },
+  { id: 13, section: "Curry Point – Veg", name: "Malai Kofta", price: 11.99, note: "", img: "" },
+  { id: 14, section: "Curry Point – Veg", name: "Vatha Kuzhambu", price: 5.49, note: "", img: "" },
+  { id: 15, section: "Curry Point – Veg", name: "Sambar", price: 5.49, note: "", img: "" },
+  { id: 16, section: "Curry Point – Veg", name: "Veg Kurma", price: 6.49, note: "", img: "" },
+  { id: 17, section: "Curry Point – Veg", name: "Paneer Butter Masala", price: 8.49, note: "", img: "" },
+  { id: 18, section: "Curry Point – Veg", name: "Channa Masala", price: 7.49, note: "", img: "" },
+  { id: 19, section: "Curry Point – Non-Veg", name: "Chicken Gravy", price: 10.99, note: "", img: "" },
+  { id: 20, section: "Curry Point – Non-Veg", name: "Mutton Gravy", price: 13.99, note: "", img: "" },
+  { id: 21, section: "Curry Point – Non-Veg", name: "Shrimp Thokku", price: 15.99, note: "", img: "" },
+  { id: 22, section: "Dessert", name: "Gajar (Carrot) Halwa", price: 9.99, note: "", img: "" },
+  { id: 23, section: "Dessert", name: "Bread Halwa", price: 6.99, note: "", img: "" },
+  { id: 24, section: "Dosa Batter", name: "Idli / Dosa Batter 32 oz", price: 5.00, note: "Available Anytime", img: "" }
+];
+
+let orders = [];
+let nextOrderId = 1;
+let newItemImgData = "";
+
+// Load from localStorage
+function loadStorage() {
+  try {
+    const m = localStorage.getItem("ammenu"); if (m) menuData = JSON.parse(m);
+    const o = localStorage.getItem("amorders"); if (o) orders = JSON.parse(o);
+    const n = localStorage.getItem("amnext"); if (n) nextOrderId = parseInt(n);
+  } catch(e) {}
+}
+function saveStorage() {
+  localStorage.setItem("ammenu", JSON.stringify(menuData));
+  localStorage.setItem("amorders", JSON.stringify(orders));
+  localStorage.setItem("amnext", nextOrderId.toString());
+}
+
+// ═══════ RENDER MENU ═══════
+const SECTION_ORDER = [
+  "Evening Snacks","Biryani","Entrée",
+  "Curry Point – Veg","Curry Point – Non-Veg",
+  "Dessert","Dosa Batter"
+];
+const SECTION_ICONS = {
+  "Evening Snacks":"🥙","Biryani":"🍚","Entrée":"🍗",
+  "Curry Point – Veg":"🥦","Curry Point – Non-Veg":"🍖",
+  "Dessert":"🍮","Dosa Batter":"🫓"
+};
+
+function renderMenu() {
+  const col = document.getElementById("menuColumn");
+  col.innerHTML = "";
+
+  // Dosa batter special
+  const dosaItems = menuData.filter(i => i.section === "Dosa Batter");
+  if (dosaItems.length) {
+    const d = dosaItems[0];
+    col.innerHTML += `<div class="dosa-special">
+      <div class="big-price">$${d.price.toFixed(2)}</div>
+      <h2>Idli / Dosa Batter</h2>
+      <p>32 oz — Available Anytime</p>
+    </div>`;
+  }
+
+  SECTION_ORDER.filter(s => s !== "Dosa Batter").forEach(sec => {
+    const items = menuData.filter(i => i.section === sec);
+    if (!items.length) return;
+    const icon = SECTION_ICONS[sec] || "🍽";
+    let html = `<div class="section-block"><div class="section-title">${icon} ${sec}</div><div class="items-grid">`;
+    items.forEach(item => {
+      const imgHtml = item.img
+        ? `<img class="item-img" src="${item.img}" alt="${item.name}" onclick="uploadImgForItem(${item.id})" style="cursor:pointer;" title="Click to change image">`
+        : `<div class="item-img-placeholder" onclick="uploadImgForItem(${item.id})">📷<br>Add Photo</div>`;
+      html += `<div class="menu-item" id="mi-${item.id}">
+        <div class="item-top">
+          <input type="checkbox" class="item-check" id="chk-${item.id}" onchange="toggleItem(${item.id})">
+          <div class="item-info">
+            <div class="item-name">${item.name}</div>
+          </div>
+          <div class="item-price">$${item.price.toFixed(2)}</div>
+        </div>
+        <div class="item-bottom">
+          ${imgHtml}
+          <select class="qty-select" id="qty-${item.id}" disabled onchange="updateOrder()">
+            ${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join("")}
+          </select>
+        </div>
+        ${item.note ? `<div class="special-note">ℹ️ ${item.note}</div>` : ""}
+      </div>`;
+    });
+    html += `</div></div>`;
+    col.innerHTML += html;
+  });
+}
+
+// ═══════ ORDER LOGIC ═══════
+function toggleItem(id) {
+  const chk = document.getElementById("chk-"+id);
+  const qty = document.getElementById("qty-"+id);
+  qty.disabled = !chk.checked;
+  updateOrder();
+}
+
+function updateOrder() {
+  const lines = document.getElementById("orderLines");
+  const totalEl = document.getElementById("orderTotal");
+  let total = 0, html = "";
+  menuData.forEach(item => {
+    const chk = document.getElementById("chk-"+item.id);
+    if (chk && chk.checked) {
+      const qty = parseInt(document.getElementById("qty-"+item.id).value);
+      const sub = item.price * qty;
+      total += sub;
+      html += `<div class="order-line"><span>${item.name} x${qty}</span><span>$${sub.toFixed(2)}</span></div>`;
+    }
+  });
+  lines.innerHTML = html || '<p class="order-empty">No items selected yet.</p>';
+  totalEl.textContent = "$" + total.toFixed(2);
+}
+
+function getSelectedItems() {
+  return menuData
+    .filter(item => {
+      const chk = document.getElementById("chk-"+item.id);
+      return chk && chk.checked;
+    })
+    .map(item => ({
+      name: item.name,
+      qty: parseInt(document.getElementById("qty-"+item.id).value),
+      price: item.price,
+      subtotal: item.price * parseInt(document.getElementById("qty-"+item.id).value)
+    }));
+}
+
+function placeOrder() {
+  const name = document.getElementById("custName").value.trim();
+  const phone = document.getElementById("custPhone").value.trim();
+  const date = document.getElementById("pickupDate").value;
+  const time = document.getElementById("pickupTime").value;
+  const notes = document.getElementById("custNotes").value.trim();
+  const items = getSelectedItems();
+
+  if (!name) { alert("Please enter your name."); return; }
+  if (!phone) { alert("Please enter your phone number."); return; }
+  if (!date) { alert("Please select a pickup date."); return; }
+  if (!time) { alert("Please select a pickup time."); return; }
+  if (!items.length) { alert("Please select at least one item."); return; }
+
+  const total = items.reduce((s,i)=>s+i.subtotal,0);
+  const order = {
+    id: nextOrderId++,
+    orderDate: new Date().toLocaleString(),
+    name, phone,
+    pickupDate: date,
+    pickupTime: time,
+    items: items.map(i=>`${i.name} x${i.qty}`).join("; "),
+    total: total.toFixed(2),
+    notes,
+    delivered: "", paid: "", paidTo: "", paidDate: "", payment: "", fulfilledBy: ""
+  };
+
+  orders.push(order);
+  saveStorage();
+  showToast("✅ Order placed! We'll confirm soon.");
+  sendEmailNotification(order, items);
+  resetOrderForm();
+  renderAdminOrders();
+}
+
+function resetOrderForm() {
+  menuData.forEach(item => {
+    const chk = document.getElementById("chk-"+item.id);
+    const qty = document.getElementById("qty-"+item.id);
+    if (chk) chk.checked = false;
+    if (qty) qty.disabled = true;
+  });
+  ["custName","custPhone","pickupDate","pickupTime","custNotes"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+  updateOrder();
+}
+
+// ═══════ EMAIL (mailto fallback) ═══════
+function sendEmailNotification(order, items) {
+  const itemsText = items.map(i=>`${i.name} x${i.qty} = $${i.subtotal.toFixed(2)}`).join("\n");
+  const subject = encodeURIComponent(`New Order #${order.id} – ${order.name}`);
+  const body = encodeURIComponent(
+    `New Order from Amma's Kitchen\n\n` +
+    `Order #: ${order.id}\nOrder Date: ${order.orderDate}\n` +
+    `Customer: ${order.name}\nPhone: ${order.phone}\n` +
+    `Pickup: ${order.pickupDate} at ${order.pickupTime}\n\n` +
+    `Items:\n${itemsText}\n\nTotal: $${order.total}\n\nNotes: ${order.notes || "None"}`
+  );
+  // Open mail client
+  window.open(`mailto:${EMAIL_TO}?subject=${subject}&body=${body}`, "_blank");
+}
+
+// ═══════ ADMIN ═══════
+function adminLogin() {
+  const pw = document.getElementById("adminPwInput").value;
+  if (pw === ADMIN_PASS) {
+    document.getElementById("adminGate").style.display = "none";
+    document.getElementById("adminPanel").style.display = "block";
+    renderAdminOrders();
+    renderMenuAdmin();
+  } else {
+    document.getElementById("adminErr").style.display = "block";
+  }
+}
+
+function renderAdminOrders() {
+  const tbody = document.getElementById("ordersBody");
+  if (!orders.length) {
+    tbody.innerHTML = `<tr><td colspan="16" style="text-align:center;padding:24px;color:#bbb;font-style:italic;">No orders yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td><strong>#${o.id}</strong></td>
+      <td>${o.orderDate}</td>
+      <td>${o.name}</td>
+      <td>${o.phone}</td>
+      <td>${o.pickupDate}</td>
+      <td>${o.pickupTime}</td>
+      <td style="max-width:200px;">${o.items}</td>
+      <td><strong>$${o.total}</strong></td>
+      <td>${o.notes || "—"}</td>
+      <td><span class="status-badge ${o.delivered==='Yes'?'status-done':'status-pending'}">${o.delivered||"—"}</span></td>
+      <td><span class="status-badge ${o.paid==='Yes'?'status-done':'status-pending'}">${o.paid||"—"}</span></td>
+      <td>${o.paidTo||"—"}</td>
+      <td>${o.paidDate||"—"}</td>
+      <td>${o.payment||"—"}</td>
+      <td>${o.fulfilledBy||"—"}</td>
+      <td><button class="admin-btn btn-update" onclick="openUpdateModal(${o.id})">✏️ Update</button></td>
+    </tr>
+  `).join("");
+}
+
+function openUpdateModal(id) {
+  const o = orders.find(x=>x.id===id);
+  if (!o) return;
+  document.getElementById("updateOrderId").value = id;
+  document.getElementById("upDelivered").value = o.delivered||"";
+  document.getElementById("upPaid").value = o.paid||"";
+  document.getElementById("upPaidTo").value = o.paidTo||"";
+  document.getElementById("upPaidDate").value = o.paidDate||"";
+  document.getElementById("upPayment").value = o.payment||"";
+  document.getElementById("upFulfilledBy").value = o.fulfilledBy||"";
+  document.getElementById("updateModal").classList.add("open");
+}
+
+function saveOrderUpdate() {
+  const id = parseInt(document.getElementById("updateOrderId").value);
+  const o = orders.find(x=>x.id===id);
+  if (!o) return;
+  o.delivered = document.getElementById("upDelivered").value;
+  o.paid = document.getElementById("upPaid").value;
+  o.paidTo = document.getElementById("upPaidTo").value;
+  o.paidDate = document.getElementById("upPaidDate").value;
+  o.payment = document.getElementById("upPayment").value;
+  o.fulfilledBy = document.getElementById("upFulfilledBy").value;
+  saveStorage();
+  renderAdminOrders();
+  closeModal("updateModal");
+  showToast("✅ Order updated!");
+}
+
+function exportOrders() {
+  if (!orders.length) { alert("No orders to export."); return; }
+  const rows = orders.map(o => ({
+    "Order #": o.id,
+    "Order Date": o.orderDate,
+    "Customer Name": o.name,
+    "Phone": o.phone,
+    "Pickup Date": o.pickupDate,
+    "Pickup Time": o.pickupTime,
+    "Items": o.items,
+    "Total": "$"+o.total,
+    "Notes": o.notes,
+    "Delivered": o.delivered,
+    "Paid": o.paid,
+    "Paid To": o.paidTo,
+    "Paid Date": o.paidDate,
+    "Payment Form": o.payment,
+    "Fulfilled By": o.fulfilledBy
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Orders");
+  XLSX.writeFile(wb, "AmmasKitchen_Orders.xlsx");
+}
+
+function clearOrders() {
+  if (!confirm("Are you sure you want to clear all orders?")) return;
+  orders = []; saveStorage(); renderAdminOrders();
+  showToast("Orders cleared.");
+}
+
+// ═══════ MENU ADMIN ═══════
+function renderMenuAdmin() {
+  const el = document.getElementById("menuAdminList");
+  el.innerHTML = "";
+  SECTION_ORDER.forEach(sec => {
+    const items = menuData.filter(i=>i.section===sec);
+    if (!items.length) return;
+    el.innerHTML += `<div style="padding:8px 10px; background:#f5ede0; font-weight:700; font-size:0.82rem; color:var(--text-mid); letter-spacing:0.5px;">${sec}</div>`;
+    items.forEach(item => {
+      el.innerHTML += `<div class="menu-admin-row">
+        <span style="flex:1; font-size:0.9rem; font-weight:600;">${item.name}</span>
+        <span style="color:var(--maroon); font-weight:700;">$${item.price.toFixed(2)}</span>
+        <label class="img-upload-label">📷 <input type="file" accept="image/*" style="display:none;" onchange="uploadMenuImg(event,${item.id})"></label>
+        <button class="admin-btn" style="background:#fee2e2;color:#991b1b;" onclick="deleteMenuItem(${item.id})">🗑</button>
+      </div>`;
+    });
+  });
+}
+
+function showAddItemModal() {
+  document.getElementById("newName").value="";
+  document.getElementById("newPrice").value="";
+  document.getElementById("newNote").value="";
+  document.getElementById("newImgPreview").style.display="none";
+  newItemImgData = "";
+  document.getElementById("addItemModal").classList.add("open");
+}
+
+function previewNewImg(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    newItemImgData = ev.target.result;
+    const img = document.getElementById("newImgPreview");
+    img.src = newItemImgData; img.style.display="block";
+  };
+  reader.readAsDataURL(file);
+}
+
+function saveNewItem() {
+  const sec = document.getElementById("newSection").value;
+  const name = document.getElementById("newName").value.trim();
+  const price = parseFloat(document.getElementById("newPrice").value);
+  const note = document.getElementById("newNote").value.trim();
+  if (!name || isNaN(price)) { alert("Please fill in name and price."); return; }
+  const newId = Date.now();
+  menuData.push({ id: newId, section: sec, name, price, note, img: newItemImgData });
+  saveStorage(); renderMenu(); renderMenuAdmin();
+  closeModal("addItemModal");
+  showToast("✅ Item added!");
+}
+
+function deleteMenuItem(id) {
+  if (!confirm("Delete this menu item?")) return;
+  menuData = menuData.filter(i=>i.id!==id);
+  saveStorage(); renderMenu(); renderMenuAdmin();
+  showToast("Item deleted.");
+}
+
+function uploadMenuImg(e, id) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const item = menuData.find(i=>i.id===id);
+    if (item) { item.img = ev.target.result; saveStorage(); renderMenu(); renderMenuAdmin(); showToast("Photo updated!"); }
+  };
+  reader.readAsDataURL(file);
+}
+
+// Allow clicking image on menu to upload
+function uploadImgForItem(id) {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = e => uploadMenuImg(e, id);
+  inp.click();
+}
+
+// ═══════ UTILITIES ═══════
+function switchTab(tab) {
+  document.querySelectorAll(".tab-content").forEach(el=>el.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(el=>el.classList.remove("active"));
+  document.getElementById("tab-"+tab).classList.add("active");
+  event.target.classList.add("active");
+  if (tab === "admin") renderAdminOrders();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display="block";
+  setTimeout(()=>{ t.style.display="none"; }, 3000);
+}
+
+// ═══════ INIT ═══════
+loadStorage();
+renderMenu();
+</script>
+</body>
+</html>
